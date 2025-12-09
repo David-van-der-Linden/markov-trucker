@@ -1,6 +1,6 @@
 # %% setup (imports and parameters)
-
 import numpy as np
+from scipy.stats import kurtosis, skew
 
 
 def name_str(obj, namespace):
@@ -13,23 +13,25 @@ def dprint(*args):
 
 
 # parameters
-nr_of_cities = 3
+nr_of_cities = 20
 iter_nr = 1000
-quality_iter_nr = 1
-T = 4  # nr_of_days
+quality_iter_nr = 1000
+T = 21  # nr_of_days
 m_lower = 100  # lower bound on distance between cities
 m_upper = 1500  # upper bound on distance between cities
+statistical_c = 1.96  # 95% confidence interval uses c = 1.96
 
 # random generation
 # randomness setup
+rng0 = np.random.default_rng(11111)
 rng1 = np.random.default_rng(12345)  # using this command, the seed for RNG is the every time the code is run
 rng2 = np.random.default_rng(67890)  # quality assurance is done with separate RNG
 
 # rho
-rho = rng1.random(size=nr_of_cities)
+rho = rng0.random(size=nr_of_cities)
 
 # m
-m = rng1.random((nr_of_cities, nr_of_cities)) * (m_upper - m_lower) + m_lower
+m = rng0.random((nr_of_cities, nr_of_cities)) * (m_upper - m_lower) + m_lower
 for i in range(nr_of_cities):
     m[i, i] = 0
 
@@ -130,6 +132,7 @@ for n in range(quality_iter_nr):
         x = demand(i, 2)
         # 3.a.
         best_c = 0
+        # The following line ensures that v_best also works for negative instances
         v_best = x[0] * r[i, 0] - (1 - x[0]) * c[i, 0] + V[0, t + 1]
         for j in range(1, nr_of_cities):
             # v_hat^n_t = max_j{x * r - (1 - x) * c + V^n-1_t+1}
@@ -151,17 +154,42 @@ for n in range(quality_iter_nr):
         for j in range(nr_of_cities):
             city_visit_number_per_iteration[n, i] += transition_data[n, i, j]
 
-# todo compute mean and standard deviation of profit and city_visit_number_per_iteration
+# statistics
+# profit
+mean_profit = np.mean(profit)
+std_profit = np.std(profit)
+kurtosis_profit = kurtosis(profit)
+skew_profit = skew(profit)
+
+# city_visit_number
+mean_city_visit_number = np.zeros(nr_of_cities)
+std_city_visit_number = np.zeros(nr_of_cities)
+kurtosis_city_visit_number = np.zeros(nr_of_cities)
+skew_city_visit_number = np.zeros(nr_of_cities)
+for i in range(nr_of_cities):
+    mean_city_visit_number[i] = np.mean(city_visit_number_per_iteration[:, i])
+    std_city_visit_number[i] = np.std(city_visit_number_per_iteration[:, i])
+    kurtosis_city_visit_number[i] = kurtosis(city_visit_number_per_iteration[:, i])
+    skew_city_visit_number[i] = skew(city_visit_number_per_iteration[:, i])
+
+# confidence interval
+# profit
+range_interval_profit = statistical_c * std_profit / np.sqrt(quality_iter_nr)
+LB_profit = mean_profit - range_interval_profit
+UB_profit = mean_profit + range_interval_profit
+
+# city_visit_number
+range_interval_city_visit_number = np.zeros(nr_of_cities)
+LB_city_visit_number = np.zeros(nr_of_cities)
+UB_city_visit_number = np.zeros(nr_of_cities)
+for i in range(nr_of_cities):
+    range_interval_city_visit_number[i] = statistical_c * std_city_visit_number[i] / np.sqrt(quality_iter_nr)
+    LB_city_visit_number[i] = mean_city_visit_number[i] - range_interval_city_visit_number[i]
+    UB_city_visit_number[i] = mean_city_visit_number[i] + range_interval_city_visit_number[i]
 
 # %% print pasta
-# print(" ")
-# print("###################")
-# print(" ")
-# print("r: ", r)
-# print("c: ", c)
-# print("PX0: ", PX0)
-# print("V: ", V)
-# print("V_0: ", V_0)
-dprint(profit)
-# dprint(transition_data)
-dprint(city_visit_number_per_iteration)
+dprint(mean_profit, std_profit, mean_city_visit_number, std_city_visit_number)
+print("95% confidence interval profit: [", round(LB_profit), ",", round(UB_profit), "]")
+for i in range(nr_of_cities):
+    print("95% confidence interval number of times city", i, " was visited: [", round(LB_city_visit_number[i], 3), ",",
+          round(UB_city_visit_number[i], 3), "]")
