@@ -15,4 +15,4 @@ Compare on solution quality, solution consistency, and computational requirement
 * Do you still, many years after submitting this report, agree with its content?
 
 ### Timeline context
-This repo contains a university project from late 2021. It received high praise from the teacher back in 2022. I recently (late 2025) remembered its existence and figured, "Might as well add it to the portfolio (git)"
+This repo contains a university project from late 2021. It received high praise (10/10) from the teacher back in 2022. I recently (late 2025) remembered its existence and figured, "Might as well add it to the portfolio (git)"
